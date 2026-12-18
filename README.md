@@ -36,7 +36,7 @@ Todos los recursos usan rutas relativas para funcionar directamente en **GitHub 
 
 ## Aplicación publicada
 
-Enlace: _(pegar aquí la dirección de GitHub Pages)_
+Enlace: https://tipanandrea782-creator.github.io/abastecimiento-pedidos/
 
 ## Perfiles de prueba
 
