@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Abastecimiento de pedidos — Prototipo académico</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="academic-banner" role="note">
+    Prototipo académico. Perfiles simulados, sin autenticación real. Datos ficticios guardados solo en este navegador.
+  </div>
+
+  <header class="app-header">
+    <div class="header-main">
+      <div>
+        <h1>Abastecimiento de pedidos</h1>
+        <p class="subtitle">Arca Continental Ecuador · Canal tradicional</p>
+      </div>
+
+      <div class="profile-box">
+        <label for="profile-select">Perfil simulado activo</label>
+        <select id="profile-select" aria-label="Selector de perfil simulado">
+          <option value="Ventas">Ventas</option>
+          <option value="Planificación">Planificación</option>
+          <option value="Jefe de distribución">Jefe de distribución</option>
+          <option value="Bodega y Despacho">Bodega y Despacho</option>
+          <option value="Reparto">Reparto</option>
+          <option value="Analítica">Analítica</option>
+        </select>
+        <span id="active-profile-badge" class="badge badge-profile">Ventas</span>
+      </div>
+    </div>
+
+    <div class="demo-toolbar">
+      <div class="clock-control">
+        <div class="clock-label-group">
+          <span class="demo-tag">Herramienta de demostración</span>
+          <strong>Hora simulada:</strong>
+          <span id="simulated-clock-display" class="clock-readout">--</span>
+        </div>
+        <div class="clock-actions">
+          <input type="datetime-local" id="simulated-clock-input" aria-label="Definir hora simulada" />
+          <button type="button" id="btn-set-clock" class="btn btn-secondary btn-sm">Aplicar hora</button>
+          <button type="button" id="btn-add-hour" class="btn btn-secondary btn-sm">+1 h</button>
+          <button type="button" id="btn-add-day" class="btn btn-secondary btn-sm">+1 día</button>
+          <button type="button" id="btn-reset-clock" class="btn btn-secondary btn-sm">Hora real</button>
+        </div>
+      </div>
+
+      <div class="reset-control">
+        <button type="button" id="btn-reset-demo" class="btn btn-danger btn-sm">Reiniciar demostración</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="summary-strip" aria-label="Resumen de inventario y rutas">
+      <div class="card stock-card">
+        <h2>Stock disponible (cajas)</h2>
+        <div id="stock-list" class="stock-grid"></div>
+      </div>
+
+      <div class="card routes-card">
+        <h2>Rutas y resumen de pedidos</h2>
+        <p class="muted">Rutas habilitadas: <strong>Norte</strong>, <strong>Centro</strong>, <strong>Sur</strong> · Canal: <strong>Tradicional</strong></p>
+        <div id="orders-summary" class="summary-pills"></div>
+      </div>
+    </section>
+
+    <div id="feedback-box" class="feedback-box hidden" role="status" aria-live="polite"></div>
+
+    <nav class="view-tabs" aria-label="Pantallas de la aplicación">
+      <button type="button" id="tab-management" class="tab-btn active" aria-selected="true">
+        Gestión de pedidos
+      </button>
+      <button type="button" id="tab-tracking" class="tab-btn" aria-selected="false">
+        Seguimiento e indicadores
+      </button>
+    </nav>
+
+    <div id="view-management" class="workspace-grid">
+      <!-- Columna izquierda: registro y listado -->
+      <section class="column-left">
+        <div class="card">
+          <div class="card-header">
+            <h2>Registrar nuevo pedido</h2>
+            <span class="role-chip">Responsable: Ventas</span>
+          </div>
+          <p class="help-text">
+            Para guardar un pedido inicialmente bastan la <strong>tienda</strong> y una <strong>fecha y hora de corte futura</strong>.
+            Los demás campos serán obligatorios al validar para pasar a Planificación.
+          </p>
+
+          <form id="new-order-form" novalidate>
+            <div class="form-grid">
+              <div class="form-field">
+                <label for="new-tienda">Tienda *</label>
+                <input type="text" id="new-tienda" placeholder="Ej. Tienda Demo 1" />
+              </div>
+
+              <div class="form-field">
+                <label for="new-corte">Fecha y hora de corte *</label>
+                <input type="datetime-local" id="new-corte" />
+              </div>
+
+              <div class="form-field">
+                <label for="new-identificacion">Identificación ficticia</label>
+                <input type="text" id="new-identificacion" placeholder="Ej. DEMO-001" />
+              </div>
+
+              <div class="form-field">
+                <label for="new-canal">Canal</label>
+                <input type="text" id="new-canal" value="Tradicional" readonly />
+              </div>
+
+              <div class="form-field">
+                <label for="new-ruta">Ruta</label>
+                <select id="new-ruta">
+                  <option value="">-- Sin asignar --</option>
+                  <option value="Norte">Norte</option>
+                  <option value="Centro">Centro</option>
+                  <option value="Sur">Sur</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="lines-editor">
+              <div class="lines-editor-header">
+                <h3>Líneas del pedido</h3>
+                <button type="button" id="btn-add-new-line" class="btn btn-secondary btn-sm">+ Agregar línea</button>
+              </div>
+              <div id="new-order-lines" class="lines-list"></div>
+            </div>
+
+            <div class="form-actions">
+              <button type="submit" class="btn btn-primary">Registrar pedido</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2>Pedidos registrados</h2>
+            <div class="filter-bar">
+              <select id="filter-state" aria-label="Filtrar por estado">
+                <option value="TODOS">Todos los estados</option>
+                <option value="Registrado">Registrado</option>
+                <option value="En corrección">En corrección</option>
+                <option value="Sin procesar">Sin procesar (FINAL)</option>
+                <option value="En planificación">En planificación</option>
+                <option value="Evaluación de faltante">Evaluación de faltante</option>
+                <option value="Parcial autorizado">Parcial autorizado</option>
+                <option value="Sin despacho">Sin despacho</option>
+                <option value="Reservado">Reservado</option>
+                <option value="Despachado">Despachado</option>
+                <option value="Entrega registrada">Entrega registrada</option>
+                <option value="Diferencia registrada">Diferencia registrada</option>
+                <option value="Conciliado">Conciliado</option>
+                <option value="Completo">Completo (FINAL)</option>
+                <option value="Parcial">Parcial (FINAL)</option>
+                <option value="Sin entrega">Sin entrega (FINAL)</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="orders-list-container" class="orders-list"></div>
+        </div>
+      </section>
+
+      <!-- Columna derecha: detalle e historial -->
+      <section class="column-right">
+        <div id="order-detail-card" class="card">
+          <div id="order-detail-empty" class="empty-state">
+            <h2>Detalle del pedido</h2>
+            <p>Selecciona un pedido de la lista o registra uno nuevo para ver su información, ejecutar acciones según tu perfil y revisar el historial.</p>
+          </div>
+
+          <div id="order-detail-content" class="hidden"></div>
+        </div>
+      </section>
+    </div>
+
+    <section id="view-tracking" class="tracking-view hidden" aria-label="Seguimiento e indicadores">
+      <div class="card">
+        <div class="card-header">
+          <h2>Indicadores del proceso</h2>
+          <span class="muted" style="margin:0;">Calculados dinámicamente a partir de los pedidos guardados</span>
+        </div>
+
+        <div id="kpi-grid" class="kpi-grid"></div>
+
+        <div class="indicators-split">
+          <div class="indicator-block">
+            <h3>Cantidad de pedidos por estado</h3>
+            <div class="table-scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Estado</th>
+                    <th>Categoría</th>
+                    <th>Cantidad</th>
+                  </tr>
+                </thead>
+                <tbody id="status-counts-body"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="indicator-block">
+            <h3>Cajas no entregadas por causa</h3>
+            <div class="table-scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Causa registrada</th>
+                    <th>Cajas no entregadas</th>
+                  </tr>
+                </thead>
+                <tbody id="causes-summary-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2>Seguimiento de pedidos</h2>
+          <span id="tracking-match-count" class="summary-pill">0 pedidos</span>
+        </div>
+
+        <div class="tracking-filters">
+          <div class="form-field">
+            <label for="tracking-search">Buscar por número o tienda</label>
+            <input type="text" id="tracking-search" placeholder="Ej. PED-0001 o Tienda Demo" />
+          </div>
+
+          <div class="form-field">
+            <label for="tracking-filter-state">Estado</label>
+            <select id="tracking-filter-state">
+              <option value="TODOS">Todos los estados</option>
+              <option value="Registrado">Registrado</option>
+              <option value="En corrección">En corrección</option>
+              <option value="Sin procesar">Sin procesar (FINAL)</option>
+              <option value="En planificación">En planificación</option>
+              <option value="Evaluación de faltante">Evaluación de faltante</option>
+              <option value="Parcial autorizado">Parcial autorizado</option>
+              <option value="Sin despacho">Sin despacho</option>
+              <option value="Reservado">Reservado</option>
+              <option value="Despachado">Despachado</option>
+              <option value="Entrega registrada">Entrega registrada</option>
+              <option value="Diferencia registrada">Diferencia registrada</option>
+              <option value="Conciliado">Conciliado</option>
+              <option value="Completo">Completo (FINAL)</option>
+              <option value="Parcial">Parcial (FINAL)</option>
+              <option value="Sin entrega">Sin entrega (FINAL)</option>
+            </select>
+          </div>
+
+          <div class="form-field">
+            <label for="tracking-filter-route">Ruta</label>
+            <select id="tracking-filter-route">
+              <option value="TODAS">Todas las rutas</option>
+              <option value="Norte">Norte</option>
+              <option value="Centro">Centro</option>
+              <option value="Sur">Sur</option>
+              <option value="SIN_ASIGNAR">Sin asignar</option>
+            </select>
+          </div>
+
+          <div class="tracking-filter-actions">
+            <button type="button" id="btn-clear-tracking-filters" class="btn btn-secondary btn-sm">Limpiar filtros</button>
+          </div>
+        </div>
+
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Pedido</th>
+                <th>Tienda</th>
+                <th>Ruta</th>
+                <th>Corte</th>
+                <th>Orden despacho</th>
+                <th>Solicitadas</th>
+                <th>Despachadas</th>
+                <th>Entregadas</th>
+                <th>Estado</th>
+                <th>Acción</th>
+              </tr>
+            </thead>
+            <tbody id="tracking-table-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
